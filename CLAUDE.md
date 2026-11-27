@@ -19,7 +19,9 @@ Bazarr (subtitles) ←──────────────────┘
 
 All services run on a shared Docker bridge network (`medianet`) and reference each other by container name. Configuration is externalized to `.env` for portability across hosts.
 
-**Network binding strategy**: Only Jellyfin binds to `0.0.0.0` (LAN-accessible for TVs/phones). All admin UIs (Radarr, Prowlarr, qBittorrent, Bazarr) bind to `127.0.0.1` — accessible only from the host. qBittorrent also exposes its peer/listening port (51413 TCP+UDP) on all interfaces for torrent connectivity.
+**Network binding strategy**: Only Jellyfin and Seerr (request UI for family/friends) bind to `0.0.0.0` (LAN-accessible for TVs/phones). All admin UIs (Radarr, Sonarr, Prowlarr, qBittorrent, Bazarr) bind to `127.0.0.1` — accessible only from the host. qBittorrent also exposes its peer/listening port (51413 TCP+UDP) on all interfaces for torrent connectivity.
+
+**Seerr config exception**: Seerr uses the `seerr-data` named volume instead of `${CONFIG_PATH}/seerr`, because on Windows bind mounts (SMB) lack file locking and corrupt its SQLite DB.
 
 **Resource limits**: Jellyfin is capped at 3 CPUs / 4GB RAM via deploy limits (tuned for the Ryzen 5 5600 + 32GB host). Other services have no explicit limits.
 
@@ -52,5 +54,5 @@ All paths and ports are defined in `.env`. Inter-service communication uses cont
 
 - `.env` must never be committed with real credentials; `.gitignore` covers `credentials.json`, `.env`, `/config`, and `/media`
 - When adding new services, place them on the `medianet` network and follow the existing pattern (PUID/PGID/TZ env vars, config volume at `${CONFIG_PATH}/<service>:/config`)
-- Admin UIs bind to `127.0.0.1` — only Jellyfin (streaming) and torrent peer ports should be LAN-exposed
+- Admin UIs bind to `127.0.0.1` — only Jellyfin (streaming), Seerr (requests) and torrent peer ports should be LAN-exposed
 - Radarr needs access to both `movies/` and `downloads/` under a single `/data` mount to enable atomic moves

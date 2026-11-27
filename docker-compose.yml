@@ -72,6 +72,40 @@ services:
       - prowlarr
       - qbittorrent
 
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    init: true
+    container_name: seerr
+    environment:
+      - TZ=${TZ:-UTC}
+      - LOG_LEVEL=debug
+      - PORT=5055
+    volumes:
+      # Named volume (not ${CONFIG_PATH}): on Windows, bind mounts go through
+      # SMB, which lacks file locking and corrupts Seerr's SQLite DB.
+      - seerr-data:/app/config
+    ports:
+      # Stays open on the LAN (0.0.0.0) on purpose — family/friends submit
+      # movie/TV requests from their own devices.
+      - "${SEERR_PORT:-5055}:5055"
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/settings/public || exit 1
+      start_period: 20s
+      timeout: 3s
+      interval: 15s
+      retries: 3
+    security_opt:
+      - no-new-privileges
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    networks:
+      - medianet
+    depends_on:
+      - jellyfin
+      - radarr
+      - sonarr
+
   prowlarr:
     image: linuxserver/prowlarr:latest
     container_name: prowlarr
@@ -124,6 +158,9 @@ services:
       - medianet
     depends_on:
       - radarr
+
+volumes:
+  seerr-data:
 
 networks:
   medianet:

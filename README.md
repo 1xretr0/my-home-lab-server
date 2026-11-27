@@ -5,6 +5,7 @@ A self-hosted media server for searching, downloading, organizing, and streaming
 ## Architecture
 
 ```
+Family/friends → Seerr (requests) → Radarr / Sonarr
 You (browser) → Radarr → Prowlarr → Indexers (torrent sites)
                   ↓
             qBittorrent (downloads)
@@ -21,12 +22,14 @@ You (browser) → Radarr → Prowlarr → Indexers (torrent sites)
 | Service | URL | Purpose |
 |---------|-----|---------|
 | Jellyfin | http://\<host-ip\>:8096 | Stream movies to any device (LAN-accessible) |
+| Seerr | http://\<host-ip\>:5055 | Request movies/TV (LAN-accessible) |
 | Radarr | http://localhost:7878 | Search and manage movies (localhost only) |
+| Sonarr | http://localhost:8989 | Search and manage TV series (localhost only) |
 | Prowlarr | http://localhost:9696 | Manage torrent indexers (localhost only) |
 | qBittorrent | http://localhost:8080 | Download torrents (localhost only) |
 | Bazarr | http://localhost:6767 | Auto-download subtitles (localhost only) |
 
-> **Note:** Only Jellyfin is exposed to the local network so other devices (TVs, phones) can reach it. All admin UIs are bound to `127.0.0.1` for security — access them from the host machine only.
+> **Note:** Only Jellyfin and Seerr are exposed to the local network so other devices (TVs, phones) can reach them. All admin UIs are bound to `127.0.0.1` for security — access them from the host machine only. On Windows, allow port 5055 in Windows Firewall if other devices can't reach Seerr.
 
 ## Prerequisites
 
@@ -151,6 +154,25 @@ The easiest way is from Prowlarr's side:
    - API Key: copy from **Radarr → Settings → General → API Key**
    - Click **Test** then **Save**
 
+### Step 6: Configure Seerr (Requests)
+
+1. Open http://localhost:5055
+2. Choose **Jellyfin** as the sign-in provider and enter:
+   - Jellyfin URL: `http://jellyfin:8096`
+   - Your Jellyfin admin credentials
+3. Sync your Jellyfin libraries (Movies, TV)
+4. Add Radarr:
+   - Hostname: `radarr`, Port: `7878`
+   - API Key: **Radarr → Settings → General → API Key**
+   - Root folder: `/data/movies`
+5. Add Sonarr:
+   - Hostname: `sonarr`, Port: `8989`
+   - API Key: **Sonarr → Settings → General → API Key**
+   - Root folder: `/data/tv`
+6. Finish the wizard
+
+> **Note:** Seerr's config lives in the `seerr-data` Docker named volume (not `./config`), because Windows bind mounts can corrupt its SQLite DB. Back it up separately.
+
 ## Usage: Downloading Your First Movie
 
 1. Open **Radarr** at http://localhost:7878
@@ -264,5 +286,4 @@ When you're ready to expand, these services drop into the same `docker-compose.y
 - **Lidarr** — Music
 - **Readarr** — Books/audiobooks
 - **Gluetun** — VPN container (route qBittorrent traffic through VPN)
-- **Overseerr** — Request system (let family/friends request movies)
 - **Flaresolverr** — Bypass Cloudflare protection on indexers
