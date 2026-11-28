@@ -171,7 +171,9 @@ The easiest way is from Prowlarr's side:
    - Root folder: `/data/tv`
 6. Finish the wizard
 
-> **Note:** Seerr's config lives in the `seerr-data` Docker named volume (not `./config`), because Windows bind mounts can corrupt its SQLite DB. Back it up separately.
+> **Note:** Seerr's config lives in the `seerr-data` Docker named volume (not `./config`), because Windows bind mounts can corrupt its SQLite DB. Compose creates it automatically (as `<project-folder>_seerr-data`), so there's no need to run `docker volume create` or create one in Docker Desktop. Back it up separately.
+>
+> **Expected warning:** on Windows, Seerr's setup page may show *"/app/config volume mount was not configured properly. All data will be cleared when the container is stopped or restarted"*. Ignore it. Named volumes live inside the Docker VM, which Seerr can't detect, and the data does persist across restarts (verified with `docker compose restart seerr`). The [Seerr Windows guide](https://docs.seerr.dev/getting-started/docker/?docker-methods=docker-compose) says the same.
 
 ## Usage: Downloading Your First Movie
 
