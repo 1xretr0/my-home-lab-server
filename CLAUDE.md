@@ -17,7 +17,7 @@ Jellyfin (streaming) ← media/movies/ ← Radarr (rename/move)
 Bazarr (subtitles) ←──────────────────┘
 ```
 
-All services run on a shared Docker bridge network (`medianet`) and reference each other by container name. Configuration is externalized to `.env` for portability across hosts.
+Services reference each other by container name across two Docker bridge networks: `medianet` (backend: Seerr, Radarr, Sonarr, Prowlarr, qBittorrent, Bazarr) and `proxynet` (internet-facing: Caddy at fixed IP 10.77.0.10, Jellyfin, Seerr). Seerr is on both and is the only bridge; Jellyfin and Caddy have no route to the backend. DuckDNS uses the default project network (outbound only). Configuration is externalized to `.env` for portability across hosts.
 
 **Network binding strategy**: Only Jellyfin and Seerr (request UI for family/friends) bind to `0.0.0.0` (LAN-accessible for TVs/phones). All admin UIs (Radarr, Sonarr, Prowlarr, qBittorrent, Bazarr) bind to `127.0.0.1` — accessible only from the host. qBittorrent also exposes its peer/listening port (51413 TCP+UDP) on all interfaces for torrent connectivity. Caddy (HTTPS reverse proxy, DuckDNS DNS-01 certs) binds 443 on all interfaces and is the only entry point for internet access (router forwards 443 only); it routes `jellyfin.` and `seerr.` subdomains to those containers.
 
@@ -53,6 +53,6 @@ All paths and ports are defined in `.env`. Inter-service communication uses cont
 ## Key Constraints
 
 - `.env` must never be committed with real credentials; `.gitignore` covers `credentials.json`, `.env`, `/config`, and `/media`
-- When adding new services, place them on the `medianet` network and follow the existing pattern (PUID/PGID/TZ env vars, config volume at `${CONFIG_PATH}/<service>:/config`)
+- When adding new services, place them on `medianet` (backend) — only add to `proxynet` if it must be reachable via Caddy — and follow the existing pattern (PUID/PGID/TZ env vars, config volume at `${CONFIG_PATH}/<service>:/config`)
 - Admin UIs bind to `127.0.0.1` — only Jellyfin (streaming), Seerr (requests) and torrent peer ports should be LAN-exposed
 - Radarr needs access to both `movies/` and `downloads/` under a single `/data` mount to enable atomic moves

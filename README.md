@@ -262,7 +262,7 @@ All configurations, history, and media are preserved.
 ## Troubleshooting
 
 **Services can't communicate with each other**
-- Ensure all containers are on the same network: `docker network ls` should show `medianet`
+- Ensure the containers share a network: `docker network ls` should show `medianet` (backend) and `proxynet` (Caddy, Jellyfin, Seerr). Seerr is the only container on both.
 - Use container names (not localhost) when configuring inter-service connections
 
 **Permission errors on media files**

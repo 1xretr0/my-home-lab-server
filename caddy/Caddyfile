@@ -18,8 +18,16 @@
 		format json
 	}
 
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+
 	@jellyfin host jellyfin.{$DUCKDNS_SUBDOMAIN}.duckdns.org
 	handle @jellyfin {
+		respond /metrics 404
 		reverse_proxy jellyfin:8096
 	}
 

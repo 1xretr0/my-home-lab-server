@@ -2,21 +2,27 @@ services:
   jellyfin:
     image: jellyfin/jellyfin:latest
     container_name: jellyfin
+    # The official image ignores PUID/PGID, so run non-root via `user:`.
+    # Cache lives under /config because the image's /cache is root-owned.
+    user: "${PUID:-1000}:${PGID:-1000}"
     environment:
-      - PUID=${PUID:-1000}
-      - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
+      - JELLYFIN_CACHE_DIR=/config/cache
     volumes:
       - ${CONFIG_PATH}/jellyfin:/config
-      - ${MEDIA_PATH}/movies:/data/movies
-      - ${MEDIA_PATH}/tv:/data/tv
+      - ${MEDIA_PATH}/movies:/data/movies:ro
+      - ${MEDIA_PATH}/tv:/data/tv:ro
     ports:
       # Stays open on the LAN (0.0.0.0) — smart TVs, phones, other devices
       # on your network need to reach this one.
       - "${JELLYFIN_PORT:-8096}:8096"
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges
+    # proxynet only: Jellyfin is internet-facing, so it has no route to the
+    # backend (medianet) admin UIs. Seerr is on both and bridges to it.
     networks:
-      - medianet
+      - proxynet
     # Ryzen 5 5600 (6c/12t) + 32GB RAM: cap Jellyfin so a transcode can't
     # eat the whole machine while you're gaming/using the PC for other things.
     # 3 cores / 4GB is generous for 1-2 concurrent transcodes and leaves
@@ -78,7 +84,7 @@ services:
     container_name: seerr
     environment:
       - TZ=${TZ:-UTC}
-      - LOG_LEVEL=debug
+      - LOG_LEVEL=info
       - PORT=5055
     volumes:
       # Named volume (not ${CONFIG_PATH}): on Windows, bind mounts go through
@@ -100,6 +106,7 @@ services:
       - ALL
     restart: unless-stopped
     networks:
+      - proxynet
       - medianet
     depends_on:
       - jellyfin
@@ -171,8 +178,6 @@ services:
     volumes:
       - ${CONFIG_PATH}/duckdns:/config
     restart: unless-stopped
-    networks:
-      - medianet
 
   caddy:
     build: ./caddy
@@ -191,7 +196,8 @@ services:
       - "443:443"
     restart: unless-stopped
     networks:
-      - medianet
+      proxynet:
+        ipv4_address: 10.77.0.10
     depends_on:
       - jellyfin
       - seerr
@@ -202,6 +208,15 @@ volumes:
   caddy-config:
 
 networks:
+  # Backend: Seerr, *arr, Prowlarr, qBittorrent, Bazarr
   medianet:
     driver: bridge
     name: medianet
+  # Internet-facing: Caddy, Jellyfin, Seerr. Fixed subnet so Caddy has a
+  # stable IP to list in Jellyfin's "Known proxies".
+  proxynet:
+    driver: bridge
+    name: proxynet
+    ipam:
+      config:
+        - subnet: 10.77.0.0/24
