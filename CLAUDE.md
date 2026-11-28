@@ -19,7 +19,7 @@ Bazarr (subtitles) ←──────────────────┘
 
 All services run on a shared Docker bridge network (`medianet`) and reference each other by container name. Configuration is externalized to `.env` for portability across hosts.
 
-**Network binding strategy**: Only Jellyfin and Seerr (request UI for family/friends) bind to `0.0.0.0` (LAN-accessible for TVs/phones). All admin UIs (Radarr, Sonarr, Prowlarr, qBittorrent, Bazarr) bind to `127.0.0.1` — accessible only from the host. qBittorrent also exposes its peer/listening port (51413 TCP+UDP) on all interfaces for torrent connectivity.
+**Network binding strategy**: Only Jellyfin and Seerr (request UI for family/friends) bind to `0.0.0.0` (LAN-accessible for TVs/phones). All admin UIs (Radarr, Sonarr, Prowlarr, qBittorrent, Bazarr) bind to `127.0.0.1` — accessible only from the host. qBittorrent also exposes its peer/listening port (51413 TCP+UDP) on all interfaces for torrent connectivity. Caddy (HTTPS reverse proxy, DuckDNS DNS-01 certs) binds 443 on all interfaces and is the only entry point for internet access (router forwards 443 only); it routes `jellyfin.` and `seerr.` subdomains to those containers.
 
 **Seerr config exception**: Seerr uses the `seerr-data` named volume instead of `${CONFIG_PATH}/seerr`, because on Windows bind mounts (SMB) lack file locking and corrupt its SQLite DB.
 

@@ -174,8 +174,31 @@ services:
     networks:
       - medianet
 
+  caddy:
+    build: ./caddy
+    image: caddy-duckdns:local
+    container_name: caddy
+    environment:
+      - TZ=${TZ:-UTC}
+      - DUCKDNS_SUBDOMAIN=${DUCKDNS_SUBDOMAIN}
+      - DUCKDNS_TOKEN=${DUCKDNS_TOKEN}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "443:443"
+    restart: unless-stopped
+    networks:
+      - medianet
+    depends_on:
+      - jellyfin
+      - seerr
+
 volumes:
   seerr-data:
+  caddy-data:
+  caddy-config:
 
 networks:
   medianet:

@@ -1,0 +1,26 @@
+{
+	# Uncomment while testing to avoid Let's Encrypt rate limits (certs will be untrusted):
+	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+}
+
+*.{$DUCKDNS_SUBDOMAIN}.duckdns.org {
+	tls {
+		dns duckdns {env.DUCKDNS_TOKEN} {
+			override_domain {$DUCKDNS_SUBDOMAIN}.duckdns.org
+		}
+	}
+
+	@jellyfin host jellyfin.{$DUCKDNS_SUBDOMAIN}.duckdns.org
+	handle @jellyfin {
+		reverse_proxy jellyfin:8096
+	}
+
+	@seerr host seerr.{$DUCKDNS_SUBDOMAIN}.duckdns.org
+	handle @seerr {
+		reverse_proxy seerr:5055
+	}
+
+	handle {
+		abort
+	}
+}
