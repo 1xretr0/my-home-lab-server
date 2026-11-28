@@ -2,9 +2,12 @@ services:
   jellyfin:
     image: jellyfin/jellyfin:latest
     container_name: jellyfin
-    # The official image ignores PUID/PGID, so run non-root via `user:`.
+    # The official image ignores PUID/PGID. Non-root needs `user:`, but on
+    # Windows/Docker Desktop bind mounts are root-owned and Jellyfin fails with
+    # "system access error". Enable on Linux after `chown -R PUID:PGID` on the
+    # config dir.
+    # user: "${PUID:-1000}:${PGID:-1000}"
     # Cache lives under /config because the image's /cache is root-owned.
-    user: "${PUID:-1000}:${PGID:-1000}"
     environment:
       - TZ=${TZ:-UTC}
       - JELLYFIN_CACHE_DIR=/config/cache
