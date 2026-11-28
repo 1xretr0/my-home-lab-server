@@ -184,6 +184,7 @@ services:
       - DUCKDNS_TOKEN=${DUCKDNS_TOKEN}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/logs:/var/log/caddy
       - caddy-data:/data
       - caddy-config:/config
     ports:

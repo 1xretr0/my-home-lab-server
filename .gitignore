@@ -2,3 +2,4 @@ credentials.json
 .env
 /config
 /media
+/caddy/logs
