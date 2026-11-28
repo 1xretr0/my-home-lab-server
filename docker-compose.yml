@@ -159,6 +159,21 @@ services:
     depends_on:
       - radarr
 
+  duckdns:
+    image: lscr.io/linuxserver/duckdns:latest
+    container_name: duckdns
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-UTC}
+      - SUBDOMAINS=${DUCKDNS_SUBDOMAIN}
+      - TOKEN=${DUCKDNS_TOKEN}
+    volumes:
+      - ${CONFIG_PATH}/duckdns:/config
+    restart: unless-stopped
+    networks:
+      - medianet
+
 volumes:
   seerr-data:
 
